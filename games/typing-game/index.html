@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Typing Game — The Geeks Guru</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f1f8f1;
+    color: #1b1b1b;
+    line-height: 1.6;
+    padding: 16px;
+  }
+  .container { max-width: 760px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 20px; }
+  h1 { color: #1b5e20; font-size: 2rem; margin-bottom: 6px; }
+  .tagline { color: #555; font-size: 1.05rem; }
+  .levels { display: flex; gap: 10px; justify-content: center; margin: 20px 0; flex-wrap: wrap; }
+  .level-btn {
+    padding: 10px 22px; font-size: 1rem; font-weight: bold;
+    border: 2px solid #2e7d32; border-radius: 8px;
+    background: #fff; color: #2e7d32; cursor: pointer;
+  }
+  .level-btn.active { background: #2e7d32; color: #fff; }
+  .level-btn:hover { background: #e8f5e9; }
+  .level-btn.active:hover { background: #1b5e20; }
+  .stats {
+    display: flex; gap: 12px; justify-content: center;
+    margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .stat {
+    background: #fff; border: 1px solid #c8e6c9; border-radius: 8px;
+    padding: 10px 18px; text-align: center; min-width: 110px;
+  }
+  .stat .label { font-size: 0.8rem; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat .value { font-size: 1.5rem; font-weight: bold; color: #1b5e20; }
+  .card {
+    background: #fff; border: 1px solid #c8e6c9; border-radius: 12px;
+    padding: 20px; margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(27, 94, 32, 0.08);
+  }
+  .snippet-label { font-size: 0.85rem; color: #666; margin-bottom: 8px; }
+  .snippet-label strong { color: #2e7d32; }
+  #snippet {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 1.15rem; line-height: 1.9;
+    white-space: pre-wrap; word-break: break-all;
+    background: #f9fbf9; border: 1px solid #e0e0e0;
+    border-radius: 8px; padding: 14px; min-height: 70px;
+  }
+  #snippet span { border-radius: 3px; padding: 1px 0; }
+  #snippet span.correct { color: #2e7d32; background: #e8f5e9; }
+  #snippet span.wrong { color: #fff; background: #e53935; }
+  #snippet span.current { background: #c8e6c9; border-bottom: 3px solid #1b5e20; }
+  #snippet span.pending { color: #555; }
+  #input {
+    width: 100%; min-height: 110px; margin-top: 14px;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 1.15rem; line-height: 1.6;
+    padding: 14px; border: 2px solid #2e7d32; border-radius: 8px;
+    resize: vertical; outline: none;
+  }
+  #input:focus { border-color: #1b5e20; box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.2); }
+  .hint { font-size: 0.9rem; color: #777; margin-top: 8px; text-align: center; }
+  #result {
+    display: none; text-align: center;
+    background: #e8f5e9; border: 2px solid #43a047; border-radius: 12px;
+    padding: 24px; margin-bottom: 16px;
+  }
+  #result h2 { color: #1b5e20; margin-bottom: 10px; }
+  #result p { font-size: 1.1rem; margin-bottom: 6px; }
+  #result .big { font-size: 1.4rem; font-weight: bold; color: #1b5e20; }
+  .btn {
+    display: inline-block; padding: 12px 28px; font-size: 1.05rem; font-weight: bold;
+    border: none; border-radius: 8px; cursor: pointer;
+    background: #2e7d32; color: #fff; margin-top: 14px;
+  }
+  .btn:hover { background: #1b5e20; }
+  .btn.secondary { background: #fff; color: #2e7d32; border: 2px solid #2e7d32; margin-left: 8px; }
+  .btn.secondary:hover { background: #e8f5e9; }
+  footer { text-align: center; color: #888; font-size: 0.85rem; margin-top: 24px; }
+  @media (max-width: 600px) {
+    h1 { font-size: 1.6rem; }
+    #snippet, #input { font-size: 1rem; }
+    .stat { min-width: 90px; padding: 8px 12px; }
+    .stat .value { font-size: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Typing Game</h1>
+    <p class="tagline">Type real Python and JavaScript code &mdash; build speed and accuracy while learning real syntax.</p>
+  </header>
+
+  <div class="levels" role="group" aria-label="Choose level">
+    <button class="level-btn active" data-level="easy" type="button">Easy</button>
+    <button class="level-btn" data-level="medium" type="button">Medium</button>
+    <button class="level-btn" data-level="hard" type="button">Hard</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="label">WPM</div><div class="value" id="wpm">0</div></div>
+    <div class="stat"><div class="label">Accuracy</div><div class="value" id="accuracy">100%</div></div>
+    <div class="stat"><div class="label">Time</div><div class="value" id="time">0s</div></div>
+  </div>
+
+  <div class="card">
+    <p class="snippet-label">Type this code &mdash; <strong id="snippet-lang">Python</strong> &middot; Snippet <span id="snippet-num">1</span> of <span id="snippet-total">5</span></p>
+    <div id="snippet" aria-label="Code to type"></div>
+    <textarea id="input" placeholder="Start typing the code here..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" rows="4"></textarea>
+    <p class="hint">Tip: type exactly what you see &mdash; spaces and symbols count too.</p>
+  </div>
+
+  <div id="result">
+    <h2>Well done!</h2>
+    <p>You finished the snippet.</p>
+    <p>Speed: <span class="big" id="final-wpm">0</span> WPM</p>
+    <p>Accuracy: <span class="big" id="final-accuracy">100%</span></p>
+    <p>Time: <span class="big" id="final-time">0s</span></p>
+    <button class="btn" id="next-btn" type="button">Next snippet</button>
+    <button class="btn secondary" id="retry-btn" type="button">Try again</button>
+  </div>
+
+  <footer>Practice a little every day &mdash; your fingers will learn the code.</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SNIPPETS = {
+    easy: [
+      { lang: "Python", text: 'print("Hello")' },
+      { lang: "Python", text: "x = 5" },
+      { lang: "Python", text: 'name = "Ali"' },
+      { lang: "Python", text: "total = 10 + 20" },
+      { lang: "Python", text: 'print("I love coding")' },
+      { lang: "JavaScript", text: 'console.log("Hello");' },
+      { lang: "JavaScript", text: "let age = 20;" }
+    ],
+    medium: [
+      { lang: "Python", text: "for i in range(5):\n    print(i)" },
+      { lang: "Python", text: "if age >= 18:\n    print(\"Adult\")" },
+      { lang: "Python", text: "while count < 3:\n    count += 1" },
+      { lang: "JavaScript", text: "if (score > 50) {\n  console.log(\"Pass\");\n}" },
+      { lang: "JavaScript", text: "for (let i = 0; i < 5; i++) {\n  console.log(i);\n}" },
+      { lang: "Python", text: "numbers = [1, 2, 3]\nprint(len(numbers))" }
+    ],
+    hard: [
+      { lang: "Python", text: "def add(a, b):\n    return a + b\n\nprint(add(3, 4))" },
+      { lang: "Python", text: "def greet(name):\n    return \"Hello, \" + name\n\nprint(greet(\"Ali\"))" },
+      { lang: "JavaScript", text: "function square(n) {\n  return n * n;\n}\n\nconsole.log(square(6));" },
+      { lang: "Python", text: "def is_even(n):\n    if n % 2 == 0:\n        return True\n    return False" },
+      { lang: "JavaScript", text: "const nums = [1, 2, 3];\nconst doubled = nums.map(n => n * 2);\nconsole.log(doubled);" },
+      { lang: "Python", text: "def factorial(n):\n    if n == 0:\n        return 1\n    return n * factorial(n - 1)" }
+    ]
+  };
+
+  var currentLevel = "easy";
+  var currentIndex = 0;
+  var currentText = "";
+  var startTime = null;
+  var timerInterval = null;
+  var finished = false;
+
+  var snippetEl = document.getElementById("snippet");
+  var inputEl = document.getElementById("input");
+  var wpmEl = document.getElementById("wpm");
+  var accuracyEl = document.getElementById("accuracy");
+  var timeEl = document.getElementById("time");
+  var resultEl = document.getElementById("result");
+  var snippetLangEl = document.getElementById("snippet-lang");
+  var snippetNumEl = document.getElementById("snippet-num");
+  var snippetTotalEl = document.getElementById("snippet-total");
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  var order = { easy: [], medium: [], hard: [] };
+  function reshuffle(level) { order[level] = shuffle(SNIPPETS[level]); }
+
+  reshuffle("easy"); reshuffle("medium"); reshuffle("hard");
+
+  function formatTime(seconds) { return Math.round(seconds) + "s"; }
+
+  function renderSnippet() {
+    snippetEl.innerHTML = "";
+    var typed = inputEl.value;
+    for (var i = 0; i < currentText.length; i++) {
+      var span = document.createElement("span");
+      span.textContent = currentText[i];
+      if (i < typed.length) {
+        span.className = typed[i] === currentText[i] ? "correct" : "wrong";
+      } else if (i === typed.length) {
+        span.className = "current";
+      } else {
+        span.className = "pending";
+      }
+      snippetEl.appendChild(span);
+    }
+  }
+
+  function updateStats() {
+    var typed = inputEl.value;
+    var correct = 0;
+    var total = typed.length;
+    for (var i = 0; i < total; i++) {
+      if (i < currentText.length && typed[i] === currentText[i]) { correct++; }
+    }
+    var accuracy = total === 0 ? 100 : Math.round((correct / total) * 100);
+    accuracyEl.textContent = accuracy + "%";
+
+    var wpm = 0;
+    if (startTime !== null) {
+      var minutes = (Date.now() - startTime) / 60000;
+      if (minutes > 0) { wpm = Math.round((correct / 5) / minutes); }
+    }
+    wpmEl.textContent = wpm;
+    return { correct: correct, total: total, accuracy: accuracy, wpm: wpm };
+  }
+
+  function updateTimer() {
+    if (startTime === null) { timeEl.textContent = "0s"; return; }
+    timeEl.textContent = formatTime((Date.now() - startTime) / 1000);
+  }
+
+  function loadSnippet() {
+    var list = order[currentLevel];
+    var item = list[currentIndex % list.length];
+    currentText = item.text;
+    snippetLangEl.textContent = item.lang;
+    snippetNumEl.textContent = (currentIndex % list.length) + 1;
+    snippetTotalEl.textContent = list.length;
+    inputEl.value = "";
+    inputEl.disabled = false;
+    startTime = null;
+    finished = false;
+    if (timerInterval !== null) { clearInterval(timerInterval); timerInterval = null; }
+    wpmEl.textContent = "0";
+    accuracyEl.textContent = "100%";
+    timeEl.textContent = "0s";
+    resultEl.style.display = "none";
+    renderSnippet();
+    inputEl.focus();
+  }
+
+  function finish() {
+    finished = true;
+    if (timerInterval !== null) { clearInterval(timerInterval); timerInterval = null; }
+    var stats = updateStats();
+    var seconds = startTime === null ? 0 : (Date.now() - startTime) / 1000;
+    document.getElementById("final-wpm").textContent = stats.wpm;
+    document.getElementById("final-accuracy").textContent = stats.accuracy + "%";
+    document.getElementById("final-time").textContent = formatTime(seconds);
+    inputEl.disabled = true;
+    resultEl.style.display = "block";
+    document.getElementById("next-btn").focus();
+  }
+
+  inputEl.addEventListener("input", function () {
+    if (finished) { return; }
+    if (startTime === null && inputEl.value.length > 0) {
+      startTime = Date.now();
+      timerInterval = setInterval(updateTimer, 500);
+    }
+    renderSnippet();
+    updateStats();
+    if (inputEl.value === currentText) { finish(); }
+  });
+
+  // Keep Tab key typing a tab-like indent instead of leaving the input.
+  inputEl.addEventListener("keydown", function (e) {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      var start = inputEl.selectionStart;
+      var end = inputEl.selectionEnd;
+      inputEl.value = inputEl.value.slice(0, start) + "  " + inputEl.value.slice(end);
+      inputEl.selectionStart = inputEl.selectionEnd = start + 2;
+      inputEl.dispatchEvent(new Event("input"));
+    }
+  });
+
+  var levelBtns = document.querySelectorAll(".level-btn");
+  for (var b = 0; b < levelBtns.length; b++) {
+    levelBtns[b].addEventListener("click", function () {
+      for (var k = 0; k < levelBtns.length; k++) { levelBtns[k].classList.remove("active"); }
+      this.classList.add("active");
+      currentLevel = this.getAttribute("data-level");
+      currentIndex = 0;
+      loadSnippet();
+    });
+  }
+
+  document.getElementById("next-btn").addEventListener("click", function () {
+    currentIndex++;
+    if (currentIndex >= order[currentLevel].length) {
+      currentIndex = 0;
+      reshuffle(currentLevel);
+    }
+    loadSnippet();
+  });
+
+  document.getElementById("retry-btn").addEventListener("click", function () {
+    loadSnippet();
+  });
+
+  loadSnippet();
+})();
+</script>
+</body>
+</html>

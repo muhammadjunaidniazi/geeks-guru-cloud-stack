@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Match — The Geeks Guru</title>
+<meta name="description" content="Match programming terms with their meanings — learn key words while you play.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f1f8e9;
+    color: #212121;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 12px 40px;
+  }
+  header { text-align: center; max-width: 640px; margin-bottom: 18px; }
+  h1 { color: #1b5e20; font-size: 2rem; margin-bottom: 8px; }
+  header p { color: #424242; font-size: 1.05rem; line-height: 1.5; }
+  .stats {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+  .stat {
+    background: #ffffff;
+    border: 2px solid #2e7d32;
+    border-radius: 10px;
+    padding: 10px 18px;
+    min-width: 110px;
+    text-align: center;
+  }
+  .stat span { display: block; font-size: 0.85rem; color: #616161; }
+  .stat strong { font-size: 1.3rem; color: #1b5e20; }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    width: 100%;
+    max-width: 640px;
+  }
+  .card {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    perspective: 600px;
+    min-height: 96px;
+    font-family: inherit;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 96px;
+    transition: transform 0.45s;
+    transform-style: preserve-3d;
+  }
+  .card.flipped .card-inner { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8px;
+    border-radius: 10px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    font-size: 0.92rem;
+    line-height: 1.35;
+  }
+  .card-front {
+    background: #2e7d32;
+    color: #ffffff;
+    font-size: 1.6rem;
+    font-weight: bold;
+  }
+  .card-back {
+    background: #ffffff;
+    color: #1b5e20;
+    border: 2px solid #43a047;
+    transform: rotateY(180deg);
+  }
+  .card-back.term { font-weight: bold; font-size: 1rem; }
+  .card.matched { cursor: default; }
+  .card.matched .card-back {
+    background: #c8e6c9;
+    border-color: #1b5e20;
+  }
+  .card.matched .card-front { background: #43a047; }
+  .card:focus-visible { outline: 3px solid #1b5e20; outline-offset: 2px; border-radius: 10px; }
+  #win {
+    display: none;
+    background: #ffffff;
+    border: 3px solid #2e7d32;
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 20px;
+    text-align: center;
+    max-width: 480px;
+    width: 100%;
+  }
+  #win.show { display: block; }
+  #win h2 { color: #1b5e20; margin-bottom: 10px; }
+  #win p { margin-bottom: 16px; line-height: 1.5; }
+  button.play-again {
+    background: #2e7d32;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  button.play-again:hover, button.play-again:focus-visible { background: #1b5e20; }
+  .hint { margin-top: 16px; color: #616161; font-size: 0.9rem; text-align: center; }
+  @media (max-width: 480px) {
+    h1 { font-size: 1.6rem; }
+    .card, .card-inner { min-height: 78px; }
+    .card-face { font-size: 0.8rem; padding: 6px; }
+    .card-back.term { font-size: 0.88rem; }
+    .card-front { font-size: 1.3rem; }
+    #board { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Memory Match</h1>
+  <p>Match programming terms with their meanings — learn key words while you play.</p>
+</header>
+
+<div class="stats" aria-live="polite">
+  <div class="stat"><span>Moves</span><strong id="moves">0</strong></div>
+  <div class="stat"><span>Time</span><strong id="timer">0:00</strong></div>
+  <div class="stat"><span>Matched</span><strong id="matched">0 / 8</strong></div>
+</div>
+
+<div id="board" role="grid" aria-label="Memory Match game board"></div>
+
+<div id="win" role="status">
+  <h2>You Win! 🎉</h2>
+  <p id="win-text"></p>
+  <button class="play-again" id="play-again" type="button">Play Again</button>
+</div>
+
+<p class="hint">Tap a card to flip it. Find the term and its meaning.</p>
+
+<script>
+(function () {
+  "use strict";
+
+  var PAIRS = [
+    { term: "Variable",     definition: "A named box that stores a value" },
+    { term: "Loop",         definition: "Code that repeats again and again" },
+    { term: "Function",     definition: "A block of code that does one job" },
+    { term: "Array / List", definition: "A list of many values in order" },
+    { term: "String",       definition: "Text made of letters and symbols" },
+    { term: "Boolean",      definition: "A value that is true or false" },
+    { term: "If Statement", definition: "Code that runs only when true" },
+    { term: "Bug",          definition: "A mistake that makes code fail" }
+  ];
+
+  var board = document.getElementById("board");
+  var movesEl = document.getElementById("moves");
+  var timerEl = document.getElementById("timer");
+  var matchedEl = document.getElementById("matched");
+  var winBox = document.getElementById("win");
+  var winText = document.getElementById("win-text");
+  var playAgainBtn = document.getElementById("play-again");
+
+  var firstCard = null;
+  var secondCard = null;
+  var lockBoard = false;
+  var moves = 0;
+  var matchedCount = 0;
+  var seconds = 0;
+  var timerId = null;
+  var timerStarted = false;
+
+  function shuffle(array) {
+    for (var i = array.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var temp = array[i];
+      array[i] = array[j];
+      array[j] = temp;
+    }
+    return array;
+  }
+
+  function formatTime(totalSeconds) {
+    var m = Math.floor(totalSeconds / 60);
+    var s = totalSeconds % 60;
+    return m + ":" + (s < 10 ? "0" + s : s);
+  }
+
+  function startTimer() {
+    if (timerStarted) { return; }
+    timerStarted = true;
+    timerId = setInterval(function () {
+      seconds++;
+      timerEl.textContent = formatTime(seconds);
+    }, 1000);
+  }
+
+  function stopTimer() {
+    if (timerId !== null) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+  }
+
+  function updateStats() {
+    movesEl.textContent = String(moves);
+    matchedEl.textContent = matchedCount + " / 8";
+    timerEl.textContent = formatTime(seconds);
+  }
+
+  function buildBoard() {
+    var cards = [];
+    PAIRS.forEach(function (pair, index) {
+      cards.push({ pairId: index, text: pair.term, kind: "term" });
+      cards.push({ pairId: index, text: pair.definition, kind: "definition" });
+    });
+    shuffle(cards);
+
+    board.innerHTML = "";
+    cards.forEach(function (cardData) {
+      var card = document.createElement("button");
+      card.type = "button";
+      card.className = "card";
+      card.dataset.pairId = String(cardData.pairId);
+      card.setAttribute("aria-label", "Hidden card");
+
+      var inner = document.createElement("span");
+      inner.className = "card-inner";
+
+      var front = document.createElement("span");
+      front.className = "card-face card-front";
+      front.textContent = "?";
+
+      var back = document.createElement("span");
+      back.className = "card-face card-back" + (cardData.kind === "term" ? " term" : "");
+      back.textContent = cardData.text;
+
+      inner.appendChild(front);
+      inner.appendChild(back);
+      card.appendChild(inner);
+      card.addEventListener("click", onCardClick);
+      board.appendChild(card);
+    });
+  }
+
+  function onCardClick(event) {
+    var card = event.currentTarget;
+    if (lockBoard) { return; }
+    if (card === firstCard) { return; }
+    if (card.classList.contains("matched")) { return; }
+
+    startTimer();
+    card.classList.add("flipped");
+
+    if (!firstCard) {
+      firstCard = card;
+      return;
+    }
+
+    secondCard = card;
+    moves++;
+    updateStats();
+    checkMatch();
+  }
+
+  function checkMatch() {
+    var isMatch = firstCard.dataset.pairId === secondCard.dataset.pairId;
+    if (isMatch) {
+      firstCard.classList.add("matched");
+      secondCard.classList.add("matched");
+      firstCard.removeEventListener("click", onCardClick);
+      secondCard.removeEventListener("click", onCardClick);
+      matchedCount++;
+      updateStats();
+      resetTurn();
+      if (matchedCount === 8) { winGame(); }
+    } else {
+      lockBoard = true;
+      var first = firstCard;
+      var second = secondCard;
+      setTimeout(function () {
+        first.classList.remove("flipped");
+        second.classList.remove("flipped");
+        resetTurn();
+      }, 900);
+    }
+  }
+
+  function resetTurn() {
+    firstCard = null;
+    secondCard = null;
+    lockBoard = false;
+  }
+
+  function winGame() {
+    stopTimer();
+    winText.textContent = "You matched all 8 pairs in " + moves + " moves and " + formatTime(seconds) + ". Great job!";
+    winBox.classList.add("show");
+  }
+
+  function newGame() {
+    stopTimer();
+    firstCard = null;
+    secondCard = null;
+    lockBoard = false;
+    moves = 0;
+    matchedCount = 0;
+    seconds = 0;
+    timerStarted = false;
+    winBox.classList.remove("show");
+    updateStats();
+    buildBoard();
+  }
+
+  playAgainBtn.addEventListener("click", newGame);
+  newGame();
+})();
+</script>
+</body>
+</html>

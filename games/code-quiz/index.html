@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code Quiz — Python &amp; JavaScript Basics | The Geeks Guru</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f1f8f2;
+    color: #222;
+    line-height: 1.5;
+    padding: 16px;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  header { text-align: center; margin: 12px 0 20px; }
+  h1 { color: #1b5e20; margin: 0 0 6px; font-size: 2rem; }
+  .tagline { color: #555; margin: 0; font-size: 1.05rem; }
+  .card {
+    background: #fff;
+    border: 1px solid #c8e6c9;
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .progress { color: #2e7d32; font-weight: bold; margin: 0 0 8px; }
+  .bar { height: 8px; background: #e8f5e9; border-radius: 4px; overflow: hidden; margin-bottom: 18px; }
+  .bar > div { height: 100%; background: #43a047; width: 0; transition: width .3s; }
+  .badge {
+    display: inline-block; background: #e8f5e9; color: #1b5e20;
+    font-size: .8rem; font-weight: bold; padding: 3px 10px;
+    border-radius: 20px; margin-bottom: 10px;
+  }
+  h2 { font-size: 1.25rem; margin: 0 0 16px; }
+  code {
+    background: #e8f5e9; color: #1b5e20; padding: 2px 6px;
+    border-radius: 4px; font-family: Consolas, "Courier New", monospace; font-size: .95em;
+  }
+  pre {
+    background: #e8f5e9; color: #1b5e20; padding: 12px; border-radius: 8px;
+    overflow-x: auto; font-family: Consolas, "Courier New", monospace; margin: 0 0 16px;
+  }
+  .options { display: grid; gap: 10px; }
+  .opt {
+    display: block; width: 100%; text-align: left;
+    background: #fff; border: 2px solid #c8e6c9; border-radius: 8px;
+    padding: 12px 14px; font-size: 1rem; cursor: pointer; color: #222;
+  }
+  .opt:hover:not(:disabled) { border-color: #43a047; background: #f1f8f2; }
+  .opt:disabled { cursor: default; opacity: .85; }
+  .opt.correct { background: #e8f5e9; border-color: #2e7d32; color: #1b5e20; font-weight: bold; }
+  .opt.wrong { background: #ffebee; border-color: #c62828; color: #b71c1c; }
+  .feedback { margin-top: 16px; padding: 12px 14px; border-radius: 8px; display: none; }
+  .feedback.show { display: block; }
+  .feedback.good { background: #e8f5e9; border: 1px solid #43a047; color: #1b5e20; }
+  .feedback.bad { background: #ffebee; border: 1px solid #ef9a9a; color: #b71c1c; }
+  .feedback strong { display: block; font-size: 1.05rem; margin-bottom: 4px; }
+  .btn {
+    display: inline-block; margin-top: 18px; background: #2e7d32; color: #fff;
+    border: none; border-radius: 8px; padding: 12px 26px; font-size: 1rem;
+    font-weight: bold; cursor: pointer;
+  }
+  .btn:hover { background: #1b5e20; }
+  .btn:disabled { background: #a5d6a7; cursor: default; }
+  .btn-row { text-align: right; }
+  .result { text-align: center; }
+  .result .score { font-size: 3rem; color: #1b5e20; font-weight: bold; margin: 8px 0; }
+  .result .msg { font-size: 1.25rem; font-weight: bold; color: #2e7d32; }
+  .result p { color: #555; }
+  .hidden { display: none; }
+  footer { text-align: center; color: #888; font-size: .85rem; margin-top: 20px; }
+  @media (max-width: 480px) {
+    h1 { font-size: 1.6rem; }
+    .card { padding: 16px; }
+    h2 { font-size: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Code Quiz</h1>
+    <p class="tagline">15 quick questions on Python and JavaScript basics — test what you know.</p>
+  </header>
+
+  <div class="card" id="quizCard">
+    <p class="progress" id="progress">Question 1 of 15</p>
+    <div class="bar"><div id="barFill"></div></div>
+    <span class="badge" id="badge">Python</span>
+    <h2 id="question"></h2>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="btn-row">
+      <button class="btn" id="nextBtn" disabled>Next</button>
+    </div>
+  </div>
+
+  <div class="card result hidden" id="resultCard">
+    <h2>Your Result</h2>
+    <div class="score" id="scoreText">0 / 15</div>
+    <div class="msg" id="resultMsg"></div>
+    <p id="resultNote"></p>
+    <button class="btn" id="againBtn">Try Again</button>
+  </div>
+
+  <footer>The Geeks Guru — learn coding step by step.</footer>
+</div>
+
+<script>
+var QUESTIONS = [
+  {
+    lang: "Python",
+    q: 'What does <code>print(2 + 3)</code> show in Python?',
+    options: ["23", "5", "6", "Error"],
+    answer: 1,
+    why: "2 + 3 equals 5, and print shows the result."
+  },
+  {
+    lang: "Python",
+    q: 'What is the value of <code>len("hello")</code> in Python?',
+    options: ["4", "5", "6", "hello"],
+    answer: 1,
+    why: "len() counts the letters: h-e-l-l-o is 5 letters."
+  },
+  {
+    lang: "JavaScript",
+    q: 'Which symbols make an array in JavaScript?',
+    options: ["{ }", "( )", "[ ]", "< >"],
+    answer: 2,
+    why: "Square brackets [ ] make an array, like [1, 2, 3]."
+  },
+  {
+    lang: "Python",
+    q: 'Which word starts an if statement in Python?',
+    options: ["when", "if", "check", "for"],
+    answer: 1,
+    why: "Python uses if to test a condition."
+  },
+  {
+    lang: "JavaScript",
+    q: 'What does <code>console.log("Hi")</code> do in JavaScript?',
+    options: ["Shows a pop-up", "Prints Hi to the console", "Creates a variable", "Stops the program"],
+    answer: 1,
+    why: "console.log prints a message to the console."
+  },
+  {
+    lang: "Python",
+    q: 'How do you make a list in Python?',
+    options: ['fruits = "apple"', "fruits = [\"apple\", \"banana\"]", "fruits = {apple}", "fruits = (apple)"],
+    answer: 1,
+    why: "Python lists use square brackets [ ]."
+  },
+  {
+    lang: "JavaScript",
+    q: 'Which keyword makes a variable in modern JavaScript?',
+    options: ["var only", "let", "make", "def"],
+    answer: 1,
+    why: "let (and const) is the modern way to make a variable."
+  },
+  {
+    lang: "Python",
+    q: 'What does this loop print?<br><pre>for i in range(3):\n    print(i)</pre>',
+    options: ["1 2 3", "0 1 2", "0 1 2 3", "3 3 3"],
+    answer: 1,
+    why: "range(3) gives 0, 1, 2 — it starts at 0 and stops before 3."
+  },
+  {
+    lang: "JavaScript",
+    q: 'What is the result of <code>5 === 5</code> in JavaScript?',
+    options: ["true", "false", "5", "Error"],
+    answer: 0,
+    why: "=== checks if both sides are equal, and 5 equals 5."
+  },
+  {
+    lang: "Python",
+    q: 'How do you define a function in Python?',
+    options: ["function myFunc():", "def myFunc():", "func myFunc():", "define myFunc():"],
+    answer: 1,
+    why: "Python uses the def keyword to define a function."
+  },
+  {
+    lang: "JavaScript",
+    q: 'How do you write a function in JavaScript?',
+    options: ["def myFunc() {}", "function myFunc() {}", "func myFunc() {}", "make myFunc() {}"],
+    answer: 1,
+    why: "JavaScript uses the function keyword."
+  },
+  {
+    lang: "Python",
+    q: 'What data type is <code>True</code> in Python?',
+    options: ["String", "Integer", "Boolean", "List"],
+    answer: 2,
+    why: "True and False are boolean values."
+  },
+  {
+    lang: "JavaScript",
+    q: 'What does <code>"hello".length</code> give in JavaScript?',
+    options: ["4", "5", "hello", "Error"],
+    answer: 1,
+    why: ".length counts the letters: h-e-l-l-o is 5."
+  },
+  {
+    lang: "Python",
+    q: 'What does <code>"py" + "thon"</code> give in Python?',
+    options: ['"python"', '"py thon"', '"py+thon"', "Error"],
+    answer: 0,
+    why: "The + sign joins two strings together."
+  },
+  {
+    lang: "JavaScript",
+    q: 'Which loop repeats code while a condition is true?',
+    options: ["if loop", "while loop", "else loop", "switch loop"],
+    answer: 1,
+    why: "A while loop keeps running while its condition is true."
+  }
+];
+
+var order = [];
+var current = 0;
+var score = 0;
+var answered = false;
+
+var quizCard = document.getElementById("quizCard");
+var resultCard = document.getElementById("resultCard");
+var progressEl = document.getElementById("progress");
+var barFill = document.getElementById("barFill");
+var badgeEl = document.getElementById("badge");
+var questionEl = document.getElementById("question");
+var optionsEl = document.getElementById("options");
+var feedbackEl = document.getElementById("feedback");
+var nextBtn = document.getElementById("nextBtn");
+
+function shuffle(arr) {
+  for (var i = arr.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
+function startQuiz() {
+  order = shuffle(QUESTIONS.map(function (q, i) { return i; }));
+  current = 0;
+  score = 0;
+  resultCard.classList.add("hidden");
+  quizCard.classList.remove("hidden");
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  var q = QUESTIONS[order[current]];
+  progressEl.textContent = "Question " + (current + 1) + " of 15";
+  barFill.style.width = ((current) / 15 * 100) + "%";
+  badgeEl.textContent = q.lang;
+  questionEl.innerHTML = q.q;
+  optionsEl.innerHTML = "";
+  feedbackEl.className = "feedback";
+  feedbackEl.innerHTML = "";
+  nextBtn.disabled = true;
+  nextBtn.textContent = (current === 14) ? "See Result" : "Next";
+
+  q.options.forEach(function (text, idx) {
+    var btn = document.createElement("button");
+    btn.className = "opt";
+    btn.type = "button";
+    btn.textContent = text;
+    btn.addEventListener("click", function () { choose(idx, btn); });
+    optionsEl.appendChild(btn);
+  });
+}
+
+function choose(idx, btn) {
+  if (answered) return;
+  answered = true;
+  var q = QUESTIONS[order[current]];
+  var buttons = optionsEl.querySelectorAll(".opt");
+  buttons.forEach(function (b) { b.disabled = true; });
+  if (idx === q.answer) {
+    score++;
+    btn.classList.add("correct");
+    feedbackEl.className = "feedback show good";
+    feedbackEl.innerHTML = "<strong>Correct!</strong>" + q.why;
+  } else {
+    btn.classList.add("wrong");
+    buttons[q.answer].classList.add("correct");
+    feedbackEl.className = "feedback show bad";
+    feedbackEl.innerHTML = "<strong>Not quite — the correct answer is: " + q.options[q.answer] + "</strong>" + q.why;
+  }
+  barFill.style.width = ((current + 1) / 15 * 100) + "%";
+  nextBtn.disabled = false;
+}
+
+function showResult() {
+  quizCard.classList.add("hidden");
+  resultCard.classList.remove("hidden");
+  document.getElementById("scoreText").textContent = score + " / 15";
+  var msg = "", note = "";
+  if (score >= 13) {
+    msg = "Excellent!";
+    note = "You know the basics really well. Keep going!";
+  } else if (score >= 9) {
+    msg = "Good job!";
+    note = "You have a strong start. Review the ones you missed.";
+  } else if (score >= 5) {
+    msg = "Keep practicing!";
+    note = "You are learning. Try again and watch your score grow.";
+  } else {
+    msg = "Start again — you'll get it!";
+    note = "Every coder starts somewhere. Try again and learn one new thing each time.";
+  }
+  document.getElementById("resultMsg").textContent = msg;
+  document.getElementById("resultNote").textContent = note;
+}
+
+nextBtn.addEventListener("click", function () {
+  if (!answered) return;
+  if (current < 14) {
+    current++;
+    showQuestion();
+  } else {
+    showResult();
+  }
+});
+
+document.getElementById("againBtn").addEventListener("click", startQuiz);
+
+startQuiz();
+</script>
+</body>
+</html>
